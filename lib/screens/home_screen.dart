@@ -160,7 +160,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<List<OutbreakSnapshot>> _fetchSnapshots() async {
     try {
-      return await ApiService.fetchRecentOutbreaks(days: 90, limit: 1000);
+      return await ApiService.fetchRecentOutbreaks(
+        days: 90,
+        limit: 1000,
+        minimal: true,
+      );
     } catch (e) {
       // Return the existing snapshots (or empty list) on error; the map still
       // shows static Outbreak Intel markers as a fallback.
@@ -1031,11 +1035,11 @@ class _HomeScreenState extends State<HomeScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Version: ${AppInfo.version}'),
+            const Text('Version: ${AppInfo.version}'),
             const SizedBox(height: 8),
-            Text('Created by ${AppInfo.author}'),
+            const Text('Created by ${AppInfo.author}'),
             const SizedBox(height: 8),
-            Text(AppInfo.copyright),
+            const Text(AppInfo.copyright),
             const SizedBox(height: 16),
             const Text('More info:'),
             InkWell(

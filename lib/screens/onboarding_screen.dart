@@ -174,7 +174,7 @@ class _PrivacyPage extends StatelessWidget {
           const SizedBox(height: 16),
           const Text(
             'Diagnosis Outpost is designed for civic awareness. We do not collect personal health data. '
-            'On Android and iOS, audio recordings and photos stay on your device. On the web, you may opt in to send a photo or cough audio to our backend for processing; the file is analyzed in memory and not stored.',
+            'On Android and iOS, photos are processed on your device. Cough audio may be sent to our backend for processing only with your explicit consent; the file is analyzed in memory and not stored. On the web, you may opt in to send a photo or cough audio to our backend for processing; the file is analyzed in memory and not stored.',
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),

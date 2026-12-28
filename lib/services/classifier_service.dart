@@ -36,7 +36,7 @@ class ClassifierService {
   static const _cloudConsentKey = 'cloud_classification_consent';
 
   /// Returns whether the user has consented to uploading photos/audio to the
-  /// backend for classification on web.
+  /// backend for classification.
   static Future<bool> hasCloudConsent() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool(_cloudConsentKey) ?? false;
@@ -48,10 +48,9 @@ class ClassifierService {
     await prefs.setBool(_cloudConsentKey, value);
   }
 
-  /// Show an explicit opt-in dialog on web and return the user's choice.
-  /// Returns true immediately on non-web platforms or if already consented.
+  /// Show an explicit opt-in dialog and return the user's choice.
+  /// Returns true if already consented.
   static Future<bool> requestCloudConsent(BuildContext context) async {
-    if (!_isWeb) return true;
     final alreadyGranted = await hasCloudConsent();
     if (alreadyGranted) return true;
 
@@ -66,7 +65,7 @@ class ClassifierService {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Your browser cannot run our on-device ML models. To analyze this photo or cough audio, you can send it to the Diagnosis Outpost backend for processing.',
+              'To analyze this photo or cough audio, you can send it to the Diagnosis Outpost backend for processing.',
             ),
             SizedBox(height: 12),
             Text(
@@ -94,7 +93,6 @@ class ClassifierService {
   }
 
   static Future<bool> _ensureCloudConsent(BuildContext? context) async {
-    if (!_isWeb) return true;
     if (await hasCloudConsent()) return true;
     if (context == null || !context.mounted) return false;
     return requestCloudConsent(context);
@@ -197,12 +195,12 @@ class ClassifierService {
 
   /// Run the cough classifier on an audio file.
   ///
-  /// On the web the audio is sent to the backend only after explicit user
-  /// consent. On Android/iOS we currently send the audio to the backend as well
-  /// because the on-device librosa-accurate mel-spectrogram preprocessor is
-  /// implemented as a native platform module (Phase 2). Until that module is
-  /// active, the backend performs the identical preprocessing used during
-  /// training and returns real classifier probabilities.
+  /// The audio is sent to the backend only after explicit user consent. On
+  /// Android/iOS we currently use cloud processing because the on-device
+  /// librosa-accurate mel-spectrogram preprocessor is implemented as a native
+  /// platform module (Phase 2). Until that module is active, the backend
+  /// performs the identical preprocessing used during training and returns real
+  /// classifier probabilities.
   ///
   /// On web [audioBytes] should be supplied because browser file paths are
   /// temporary blob URLs; on mobile it can be omitted.
@@ -211,10 +209,8 @@ class ClassifierService {
     List<int>? audioBytes,
     BuildContext? context,
   }) async {
-    if (_isWeb) {
-      final consented = await _ensureCloudConsent(context);
-      if (!consented) return _fallbackCoughResult();
-    }
+    final consented = await _ensureCloudConsent(context);
+    if (!consented) return _fallbackCoughResult();
 
     try {
       return await ApiService.classifyCough(

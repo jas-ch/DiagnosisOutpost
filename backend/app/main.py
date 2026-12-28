@@ -194,6 +194,7 @@ def run_ingestion():
     db = SessionLocal()
     try:
         total, by_source = _persist_snapshots(db, snapshots)
+        _refresh_aggregate_cache(db)
         print(f"Scheduled ingestion completed: {total} snapshots {by_source}")
     finally:
         db.close()
@@ -285,6 +286,7 @@ async def admin_ingest(
 
     snapshots = await ingest_all(sources=sources)
     total, by_source = _persist_snapshots(db, snapshots)
+    _refresh_aggregate_cache(db)
     return {"ingested": total, "by_source": by_source, "sources": sources or VALID_INGEST_SOURCES}
 
 
@@ -324,19 +326,27 @@ def list_outbreaks(
     return query.order_by(models.OutbreakSnapshot.report_date.desc()).limit(limit).all()
 
 
-@app.get("/outbreaks/recent", response_model=List[schemas.OutbreakSnapshotResponse])
+@app.get("/outbreaks/recent")
 def recent_outbreaks(
     days: int = Query(90, ge=1, le=365),
     limit: int = Query(1000, ge=1, le=2000),
+    minimal: bool = Query(
+        False,
+        description="Return only the fields needed for map markers. Reduces payload size.",
+    ),
     db: Session = Depends(get_db),
 ):
     """Return recent snapshots across all sources in a single request.
 
     This is the preferred endpoint for the live map because it avoids the
     mobile-timeout problems caused by firing one request per ingestion source.
+
+    Pass ``minimal=true`` to omit fields the map does not use (metadata_json,
+    timestamps, source_id, region helpers, county/site). The underlying query
+    and row selection are unchanged, so marker accuracy is identical.
     """
     cutoff = datetime.utcnow() - timedelta(days=days)
-    return (
+    rows = (
         db.query(models.OutbreakSnapshot)
         .filter(models.OutbreakSnapshot.report_date >= cutoff)
         .order_by(models.OutbreakSnapshot.report_date.desc())
@@ -344,17 +354,17 @@ def recent_outbreaks(
         .all()
     )
 
+    if minimal:
+        return [schemas.OutbreakSnapshotMinimalResponse.model_validate(r).model_dump() for r in rows]
+
+    return [schemas.OutbreakSnapshotResponse.model_validate(r).model_dump() for r in rows]
+
 
 _AGGREGATE_WINDOW_DAYS = 365
 
 
-@app.get("/outbreaks/aggregate")
-def aggregate_outbreaks(db: Session = Depends(get_db)):
-    """Return pre-aggregated US and global stats per disease.
-
-    This powers the carousel cards so the Flutter app only needs one backend
-    call instead of one call per ingestion source.
-    """
+def _compute_aggregate_response(db: Session) -> Dict[str, Any]:
+    """Compute US/global aggregates by scanning raw snapshots."""
     cutoff = datetime.utcnow() - timedelta(days=_AGGREGATE_WINDOW_DAYS)
     rows = (
         db.query(models.OutbreakSnapshot)
@@ -378,6 +388,101 @@ def aggregate_outbreaks(db: Session = Depends(get_db)):
         "aggregated_at": datetime.utcnow().isoformat(),
         "diseases": diseases,
     }
+
+
+def _parse_report_date(value: Any) -> Optional[datetime]:
+    """Convert an ISO string or datetime to a datetime object."""
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value
+    if isinstance(value, str):
+        return datetime.fromisoformat(value)
+    return None
+
+
+def _refresh_aggregate_cache(db: Session) -> None:
+    """Populate the aggregate cache from the current computed response.
+
+    Called after ingestion so the public endpoint can serve carousel stats
+    without rescanning a year of raw rows on every request.
+    """
+    response = _compute_aggregate_response(db)
+    diseases = response.get("diseases", {})
+
+    # Clear existing cache and rebuild. The table is tiny (~40 rows), so a
+    # simple delete-all + insert is fast and avoids stale orphan rows.
+    db.query(models.AggregateCache).delete()
+
+    for condition_name, bucket in diseases.items():
+        for scope in ("us", "global"):
+            block = bucket.get(scope)
+            if block is None:
+                continue
+            db.add(
+                models.AggregateCache(
+                    condition_name=condition_name,
+                    scope=scope,
+                    weekly_new=block.get("weekly_new"),
+                    ytd=block.get("ytd"),
+                    weekly_change=block.get("weekly_change"),
+                    is_admissions=bool(block.get("is_admissions", False)),
+                    sources=block.get("sources") or [],
+                    report_date=_parse_report_date(block.get("report_date")),
+                    computed_at=datetime.utcnow(),
+                )
+            )
+
+    db.commit()
+
+
+def _aggregate_response_from_cache(db: Session) -> Optional[Dict[str, Any]]:
+    """Build the aggregate response from the cache table, or None if empty."""
+    rows = db.query(models.AggregateCache).all()
+    if not rows:
+        return None
+
+    diseases: Dict[str, Dict[str, Any]] = {}
+    for row in rows:
+        bucket = diseases.setdefault(
+            row.condition_name,
+            {"condition_name": row.condition_name},
+        )
+        bucket[row.scope] = {
+            "weekly_new": row.weekly_new,
+            "weekly_new_label": "weekly",
+            "ytd": row.ytd,
+            "ytd_label": "YTD",
+            "weekly_change": row.weekly_change,
+            "weekly_change_label": "change",
+            "is_admissions": row.is_admissions,
+            "source": (row.sources[0] if row.sources else ""),
+            "sources": row.sources or [],
+            "report_date": row.report_date.isoformat() if row.report_date else None,
+        }
+
+    return {
+        "aggregated_at": datetime.utcnow().isoformat(),
+        "diseases": diseases,
+    }
+
+
+@app.get("/outbreaks/aggregate")
+def aggregate_outbreaks(db: Session = Depends(get_db)):
+    """Return pre-aggregated US and global stats per disease.
+
+    This powers the carousel cards so the Flutter app only needs one backend
+    call instead of one call per ingestion source.
+
+    The response is served from a small cache table that is refreshed after
+    every ingestion run. If the cache is empty (e.g., first boot), the endpoint
+    falls back to computing aggregates from raw snapshots.
+    """
+    cached = _aggregate_response_from_cache(db)
+    if cached is not None:
+        return cached
+
+    return _compute_aggregate_response(db)
 
 
 _US_NATIONAL_NAMES = {"u.s. residents", "united states", "usa", "us residents", "national"}

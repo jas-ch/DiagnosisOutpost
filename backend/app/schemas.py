@@ -39,6 +39,30 @@ class OutbreakSnapshotResponse(OutbreakSnapshotBase):
     created_at: datetime
 
 
+class OutbreakSnapshotMinimalResponse(BaseModel):
+    """Lightweight snapshot payload for map markers.
+
+    Omits fields the Flutter map does not use (metadata_json, source_id,
+    region_* helpers, county/site, timestamps) to reduce response size without
+    changing which rows are returned.
+    """
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    source: str
+    country: Optional[str] = None
+    state: Optional[str] = None
+    city: Optional[str] = None
+    condition_name: Optional[str] = None
+    case_count: Optional[int] = None
+    weekly_count: Optional[int] = None
+    metric_name: Optional[str] = None
+    metric_value: Optional[float] = None
+    metric_value_text: Optional[str] = None
+    report_date: Optional[datetime] = None
+
+
 class CommunitySignalBase(BaseModel):
     anonymous_id: str
 

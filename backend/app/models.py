@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Index, Integer, String, Float, DateTime, JSON, UniqueConstraint, func
+from sqlalchemy import Boolean, Column, Index, Integer, String, Float, DateTime, JSON, UniqueConstraint, func
 
 from app.database import Base
 
@@ -86,3 +86,29 @@ class OnlineHeartbeat(Base):
     id = Column(Integer, primary_key=True, index=True)
     session_token_hash = Column(String, index=True, nullable=False, unique=True)
     last_seen_at = Column(DateTime, default=func.now(), onupdate=func.now(), index=True)
+
+
+class AggregateCache(Base):
+    """Pre-computed US/global stats for each tracked disease.
+
+    Populated after every ingestion run so the public aggregate endpoint can
+    serve carousel stats with a single indexed lookup instead of scanning a
+    year of raw snapshots and recomputing in Python on every request.
+    """
+
+    __tablename__ = "aggregate_cache"
+
+    id = Column(Integer, primary_key=True)
+    condition_name = Column(String, index=True, nullable=False)
+    scope = Column(String, index=True, nullable=False)  # "us" or "global"
+    weekly_new = Column(Integer, nullable=True)
+    ytd = Column(Integer, nullable=True)
+    weekly_change = Column(Integer, nullable=True)
+    is_admissions = Column(Boolean, default=False)
+    sources = Column(JSON, default=list)
+    report_date = Column(DateTime, nullable=True)
+    computed_at = Column(DateTime, default=func.now())
+
+    __table_args__ = (
+        UniqueConstraint("condition_name", "scope", name="uq_aggregate_cache_condition_scope"),
+    )

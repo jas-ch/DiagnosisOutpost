@@ -83,15 +83,20 @@ class ApiService {
 
   /// Fetch recent snapshots across all sources in a single request.
   /// This is the mobile-friendly replacement for firing one request per source.
+  ///
+  /// Pass [minimal] = true to request only the fields needed for map markers,
+  /// reducing payload size without changing which rows are returned.
   static Future<List<OutbreakSnapshot>> fetchRecentOutbreaks({
     int days = 90,
     int limit = 1000,
+    bool minimal = false,
     http.Client? client,
   }) async {
     final uri = Uri.parse('$baseUrl/outbreaks/recent').replace(
       queryParameters: {
         'days': days.toString(),
         'limit': limit.toString(),
+        if (minimal) 'minimal': 'true',
       },
     );
 

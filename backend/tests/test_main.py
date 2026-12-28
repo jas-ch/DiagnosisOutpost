@@ -1228,3 +1228,162 @@ def test_outbreaks_aggregate_paho_dengue_combines_with_us(client):
     assert dengue["us"]["weekly_new"] == 20
     assert dengue["global"]["weekly_new"] == 520
     assert dengue["global"]["source"] == "cdc_dengue, paho_dengue"
+
+
+def test_outbreaks_recent_minimal_omits_unused_fields(client):
+    """Minimal response contains map fields but omits metadata_json and timestamps."""
+    from datetime import datetime, timedelta
+    from app.database import SessionLocal
+    from app import models
+
+    db = SessionLocal()
+    try:
+        db.add(
+            models.OutbreakSnapshot(
+                source="cdc_measles",
+                source_id="cdc_measles:1",
+                condition_name="Measles",
+                country="United States",
+                state="California",
+                case_count=10,
+                report_date=datetime.utcnow() - timedelta(days=1),
+                metadata_json={"foo": "bar"},
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    response = client.get("/outbreaks/recent?minimal=true")
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 1
+    row = data[0]
+    assert row["condition_name"] == "Measles"
+    assert row["state"] == "California"
+    assert row["case_count"] == 10
+    assert "metadata_json" not in row
+    assert "source_id" not in row
+    assert "created_at" not in row
+    assert "updated_at" not in row
+
+
+def test_outbreaks_recent_minimal_same_rows_as_full(client):
+    """Minimal and full endpoints return the same number of rows."""
+    from datetime import datetime, timedelta
+    from app.database import SessionLocal
+    from app import models
+
+    db = SessionLocal()
+    try:
+        db.add_all(
+            [
+                models.OutbreakSnapshot(
+                    source="cdc_measles",
+                    source_id="cdc_measles:1",
+                    condition_name="Measles",
+                    country="United States",
+                    state="California",
+                    case_count=10,
+                    report_date=datetime.utcnow() - timedelta(days=1),
+                ),
+                models.OutbreakSnapshot(
+                    source="who_covid_cases",
+                    source_id="who_covid_cases:1",
+                    condition_name="COVID-19",
+                    country="Canada",
+                    metric_name="new_cases",
+                    metric_value=50,
+                    report_date=datetime.utcnow() - timedelta(days=1),
+                ),
+            ]
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    full = client.get("/outbreaks/recent").json()
+    minimal = client.get("/outbreaks/recent?minimal=true").json()
+    assert len(full) == len(minimal) == 2
+
+
+def test_outbreaks_aggregate_uses_cache_when_populated(client):
+    """After cache is populated, aggregate endpoint returns cached data."""
+    from datetime import datetime, timedelta
+    from app.database import SessionLocal
+    from app import models
+
+    latest = datetime.utcnow() - timedelta(days=1)
+    db = SessionLocal()
+    try:
+        db.add(
+            models.OutbreakSnapshot(
+                source="cdc_measles",
+                source_id="cdc_measles:1",
+                condition_name="Measles",
+                country="United States",
+                region="U.S. Residents",
+                case_count=100,
+                weekly_count=10,
+                report_date=latest,
+            )
+        )
+        db.add(
+            models.AggregateCache(
+                condition_name="Measles",
+                scope="us",
+                weekly_new=10,
+                ytd=100,
+                weekly_change=5,
+                sources=["cdc_measles"],
+                report_date=latest,
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    response = client.get("/outbreaks/aggregate")
+    assert response.status_code == 200
+    data = response.json()
+    measles = data["diseases"]["Measles"]
+    assert measles["us"]["weekly_new"] == 10
+    assert measles["us"]["ytd"] == 100
+    assert measles["us"]["weekly_change"] == 5
+
+
+def test_admin_ingest_refreshes_aggregate_cache(client, monkeypatch):
+    """Ingestion persists snapshots and refreshes the aggregate cache."""
+    from datetime import datetime, timedelta
+    import app.main as main_module
+
+    latest = datetime.utcnow() - timedelta(days=1)
+
+    async def fake_ingest_all(limit_per_source: int = 5000, sources=None):
+        return [
+            {
+                "source": "test",
+                "source_id": "test:ingest-1",
+                "condition_name": "Test Condition",
+                "country": "United States",
+                "region": "U.S. Residents",
+                "metric_name": "cases",
+                "metric_value": 10,
+                "case_count": 10,
+                "weekly_count": 10,
+                "report_date": latest,
+            }
+        ]
+
+    monkeypatch.setattr(main_module, "ingest_all", fake_ingest_all)
+
+    response = client.post(
+        "/admin/ingest",
+        headers={"X-Ingest-Secret": "test-secret"},
+    )
+    assert response.status_code == 200
+
+    aggregate = client.get("/outbreaks/aggregate").json()
+    condition = aggregate["diseases"]["Test Condition"]
+    assert condition["us"]["weekly_new"] == 10
+    assert condition["us"]["ytd"] == 10
