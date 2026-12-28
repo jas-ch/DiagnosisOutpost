@@ -1039,6 +1039,8 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 8),
             const Text('Created by ${AppInfo.author}'),
             const SizedBox(height: 8),
+            const Text(AppInfo.organization),
+            const SizedBox(height: 8),
             const Text(AppInfo.copyright),
             const SizedBox(height: 16),
             const Text('More info:'),
