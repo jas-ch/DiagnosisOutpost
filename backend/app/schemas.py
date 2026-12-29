@@ -104,8 +104,10 @@ class ConsentCreate(BaseModel):
     age_verified: bool
     terms_agreed: bool
     privacy_agreed: bool
+    disclaimer_agreed: bool
     terms_version: str
     privacy_version: str
+    disclaimer_version: str
     consent_timestamp: datetime
 
 

@@ -30,7 +30,7 @@ void main() {
     expect(find.text('Terms & Privacy'), findsOneWidget);
   });
 
-  testWidgets('OnboardingScreen requires both consent checkboxes',
+  testWidgets('OnboardingScreen requires all consent checkboxes',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: OnboardingScreen()));
 
@@ -42,14 +42,16 @@ void main() {
     expect(find.text('Terms & Privacy'), findsOneWidget);
     expect(find.text('Skip'), findsNothing);
 
-    // Next is disabled until both checkboxes are checked.
+    // Next is disabled until all three checkboxes are checked.
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
     expect(find.text('Terms & Privacy'), findsOneWidget);
 
-    await tester.tap(find.byType(Checkbox).first);
+    await tester.tap(find.byType(Checkbox).at(0));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(Checkbox).last);
+    await tester.tap(find.byType(Checkbox).at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Checkbox).at(2));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
@@ -65,9 +67,11 @@ void main() {
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(Checkbox).first);
+    await tester.tap(find.byType(Checkbox).at(0));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(Checkbox).last);
+    await tester.tap(find.byType(Checkbox).at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Checkbox).at(2));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
@@ -105,9 +109,11 @@ void main() {
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(Checkbox).first);
+    await tester.tap(find.byType(Checkbox).at(0));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(Checkbox).last);
+    await tester.tap(find.byType(Checkbox).at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Checkbox).at(2));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();

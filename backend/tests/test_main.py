@@ -1395,8 +1395,10 @@ def test_record_consent(client):
         "age_verified": True,
         "terms_agreed": True,
         "privacy_agreed": True,
+        "disclaimer_agreed": True,
         "terms_version": "2026-12-29T06:00:00Z",
         "privacy_version": "2026-12-29T06:00:00Z",
+        "disclaimer_version": "2026-12-29T06:00:00Z",
         "consent_timestamp": "2026-12-29T06:00:00Z",
     }
     response = client.post("/consent", json=payload)
@@ -1405,8 +1407,10 @@ def test_record_consent(client):
     assert data["age_verified"] is True
     assert data["terms_agreed"] is True
     assert data["privacy_agreed"] is True
+    assert data["disclaimer_agreed"] is True
     assert data["terms_version"] == payload["terms_version"]
     assert data["privacy_version"] == payload["privacy_version"]
+    assert data["disclaimer_version"] == payload["disclaimer_version"]
     assert "id" in data
 
 
@@ -1415,6 +1419,7 @@ def test_record_consent_invalid_payload(client):
         "age_verified": True,
         "terms_version": "2026-12-29T06:00:00Z",
         "privacy_version": "2026-12-29T06:00:00Z",
+        "disclaimer_version": "2026-12-29T06:00:00Z",
         "consent_timestamp": "2026-12-29T06:00:00Z",
     }
     response = client.post("/consent", json=payload)
@@ -1426,8 +1431,10 @@ def test_record_consent_stores_ip_and_platform(client):
         "age_verified": True,
         "terms_agreed": True,
         "privacy_agreed": True,
+        "disclaimer_agreed": True,
         "terms_version": "2026-12-29T06:00:00Z",
         "privacy_version": "2026-12-29T06:00:00Z",
+        "disclaimer_version": "2026-12-29T06:00:00Z",
         "consent_timestamp": "2026-12-29T06:00:00Z",
     }
     response = client.post(

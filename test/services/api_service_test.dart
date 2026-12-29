@@ -106,8 +106,10 @@ void main() {
         expect(body['age_verified'], isTrue);
         expect(body['terms_agreed'], isTrue);
         expect(body['privacy_agreed'], isTrue);
+        expect(body['disclaimer_agreed'], isTrue);
         expect(body['terms_version'], isNotEmpty);
         expect(body['privacy_version'], isNotEmpty);
+        expect(body['disclaimer_version'], isNotEmpty);
         expect(body['consent_timestamp'], isNotEmpty);
         return http.Response('{"id": 1}', 201);
       });
@@ -116,8 +118,10 @@ void main() {
         ageVerified: true,
         termsAgreed: true,
         privacyAgreed: true,
+        disclaimerAgreed: true,
         termsVersion: '2026-12-29T06:00:00Z',
         privacyVersion: '2026-12-29T06:00:00Z',
+        disclaimerVersion: '2026-12-29T06:00:00Z',
         consentTimestamp: DateTime.utc(2026, 12, 29, 6).toIso8601String(),
         client: client,
       );
@@ -133,8 +137,10 @@ void main() {
           ageVerified: true,
           termsAgreed: true,
           privacyAgreed: true,
+          disclaimerAgreed: true,
           termsVersion: '2026-12-29T06:00:00Z',
           privacyVersion: '2026-12-29T06:00:00Z',
+          disclaimerVersion: '2026-12-29T06:00:00Z',
           consentTimestamp: DateTime.utc(2026, 12, 29, 6).toIso8601String(),
           client: client,
         ),

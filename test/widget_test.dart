@@ -23,9 +23,11 @@ void main() {
 
     // Consent screen.
     expect(find.text('Terms & Privacy'), findsOneWidget);
-    await tester.tap(find.byType(Checkbox).first);
+    await tester.tap(find.byType(Checkbox).at(0));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(Checkbox).last);
+    await tester.tap(find.byType(Checkbox).at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Checkbox).at(2));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();

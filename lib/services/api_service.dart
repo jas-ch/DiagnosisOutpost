@@ -368,8 +368,10 @@ class ApiService {
     required bool ageVerified,
     required bool termsAgreed,
     required bool privacyAgreed,
+    required bool disclaimerAgreed,
     required String termsVersion,
     required String privacyVersion,
+    required String disclaimerVersion,
     required String consentTimestamp,
     http.Client? client,
   }) async {
@@ -386,8 +388,10 @@ class ApiService {
             'age_verified': ageVerified,
             'terms_agreed': termsAgreed,
             'privacy_agreed': privacyAgreed,
+            'disclaimer_agreed': disclaimerAgreed,
             'terms_version': termsVersion,
             'privacy_version': privacyVersion,
+            'disclaimer_version': disclaimerVersion,
             'consent_timestamp': consentTimestamp,
           }),
         )

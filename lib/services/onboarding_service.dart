@@ -10,16 +10,20 @@ class ConsentRecord {
   final bool ageVerified;
   final bool termsAgreed;
   final bool privacyAgreed;
+  final bool disclaimerAgreed;
   final String termsVersion;
   final String privacyVersion;
+  final String disclaimerVersion;
   final String consentTimestamp;
 
   const ConsentRecord({
     required this.ageVerified,
     required this.termsAgreed,
     required this.privacyAgreed,
+    required this.disclaimerAgreed,
     required this.termsVersion,
     required this.privacyVersion,
+    required this.disclaimerVersion,
     required this.consentTimestamp,
   });
 
@@ -27,8 +31,10 @@ class ConsentRecord {
         'ageVerified': ageVerified,
         'termsAgreed': termsAgreed,
         'privacyAgreed': privacyAgreed,
+        'disclaimerAgreed': disclaimerAgreed,
         'termsVersion': termsVersion,
         'privacyVersion': privacyVersion,
+        'disclaimerVersion': disclaimerVersion,
         'consentTimestamp': consentTimestamp,
       };
 
@@ -36,8 +42,10 @@ class ConsentRecord {
         ageVerified: json['ageVerified'] as bool? ?? false,
         termsAgreed: json['termsAgreed'] as bool? ?? false,
         privacyAgreed: json['privacyAgreed'] as bool? ?? false,
+        disclaimerAgreed: json['disclaimerAgreed'] as bool? ?? false,
         termsVersion: json['termsVersion'] as String? ?? '',
         privacyVersion: json['privacyVersion'] as String? ?? '',
+        disclaimerVersion: json['disclaimerVersion'] as String? ?? '',
         consentTimestamp: json['consentTimestamp'] as String? ?? '',
       );
 }
@@ -72,7 +80,8 @@ class OnboardingService {
     final consent = await getConsent();
     if (consent == null) return true;
     return consent.termsVersion != AppInfo.termsVersion ||
-        consent.privacyVersion != AppInfo.privacyVersion;
+        consent.privacyVersion != AppInfo.privacyVersion ||
+        consent.disclaimerVersion != AppInfo.disclaimerVersion;
   }
 
   /// Persist consent locally, submit it to the backend, and mark onboarding
@@ -87,8 +96,10 @@ class OnboardingService {
         ageVerified: record.ageVerified,
         termsAgreed: record.termsAgreed,
         privacyAgreed: record.privacyAgreed,
+        disclaimerAgreed: record.disclaimerAgreed,
         termsVersion: record.termsVersion,
         privacyVersion: record.privacyVersion,
+        disclaimerVersion: record.disclaimerVersion,
         consentTimestamp: record.consentTimestamp,
       );
     } catch (_) {

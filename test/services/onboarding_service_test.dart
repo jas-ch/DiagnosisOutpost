@@ -29,8 +29,10 @@ void main() {
         ageVerified: true,
         termsAgreed: true,
         privacyAgreed: true,
+        disclaimerAgreed: true,
         termsVersion: AppInfo.termsVersion,
         privacyVersion: AppInfo.privacyVersion,
+        disclaimerVersion: AppInfo.disclaimerVersion,
         consentTimestamp: '2026-12-28T06:00:00Z',
       ));
       await OnboardingService.reset();
@@ -49,8 +51,10 @@ void main() {
         ageVerified: true,
         termsAgreed: true,
         privacyAgreed: true,
+        disclaimerAgreed: true,
         termsVersion: AppInfo.termsVersion,
         privacyVersion: AppInfo.privacyVersion,
+        disclaimerVersion: AppInfo.disclaimerVersion,
         consentTimestamp: '2026-12-28T06:00:00Z',
       ));
       await OnboardingService.markComplete();
@@ -62,8 +66,26 @@ void main() {
         ageVerified: true,
         termsAgreed: true,
         privacyAgreed: true,
+        disclaimerAgreed: true,
         termsVersion: '2026-01-01T00:00:00Z',
         privacyVersion: '2026-01-01T00:00:00Z',
+        disclaimerVersion: '2026-01-01T00:00:00Z',
+        consentTimestamp: '2026-01-01T00:00:00Z',
+      ));
+      await OnboardingService.markComplete();
+      expect(await OnboardingService.needsConsent(), isTrue);
+    });
+
+    test('needsConsent returns true when disclaimer version is stale',
+        () async {
+      await OnboardingService.setConsent(const ConsentRecord(
+        ageVerified: true,
+        termsAgreed: true,
+        privacyAgreed: true,
+        disclaimerAgreed: true,
+        termsVersion: AppInfo.termsVersion,
+        privacyVersion: AppInfo.privacyVersion,
+        disclaimerVersion: '2026-01-01T00:00:00Z',
         consentTimestamp: '2026-01-01T00:00:00Z',
       ));
       await OnboardingService.markComplete();
@@ -75,8 +97,10 @@ void main() {
         ageVerified: true,
         termsAgreed: true,
         privacyAgreed: true,
+        disclaimerAgreed: true,
         termsVersion: AppInfo.termsVersion,
         privacyVersion: AppInfo.privacyVersion,
+        disclaimerVersion: AppInfo.disclaimerVersion,
         consentTimestamp: DateTime.utc(2026, 12, 28, 6).toIso8601String(),
       );
       await OnboardingService.setConsent(record);
@@ -85,8 +109,10 @@ void main() {
       expect(saved!.ageVerified, isTrue);
       expect(saved.termsAgreed, isTrue);
       expect(saved.privacyAgreed, isTrue);
+      expect(saved.disclaimerAgreed, isTrue);
       expect(saved.termsVersion, AppInfo.termsVersion);
       expect(saved.privacyVersion, AppInfo.privacyVersion);
+      expect(saved.disclaimerVersion, AppInfo.disclaimerVersion);
     });
   });
 }

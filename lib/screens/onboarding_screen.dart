@@ -18,6 +18,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool _ageVerified = false;
   bool _termsAgreed = false;
   bool _privacyAgreed = false;
+  bool _disclaimerAgreed = false;
   bool _analyticsOptIn = true;
 
   static const _pages = 6;
@@ -27,7 +28,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool get _canAdvance {
     return switch (_currentPage) {
       0 => _ageVerified,
-      1 => _termsAgreed && _privacyAgreed,
+      1 => _termsAgreed && _privacyAgreed && _disclaimerAgreed,
       _ => true,
     };
   }
@@ -54,8 +55,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ageVerified: _ageVerified,
       termsAgreed: _termsAgreed,
       privacyAgreed: _privacyAgreed,
+      disclaimerAgreed: _disclaimerAgreed,
       termsVersion: AppInfo.termsVersion,
       privacyVersion: AppInfo.privacyVersion,
+      disclaimerVersion: AppInfo.disclaimerVersion,
       consentTimestamp: DateTime.now().toUtc().toIso8601String(),
     );
     await OnboardingService.setConsent(record);
@@ -115,10 +118,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   _ConsentPage(
                     termsAgreed: _termsAgreed,
                     privacyAgreed: _privacyAgreed,
+                    disclaimerAgreed: _disclaimerAgreed,
                     onTermsChanged: (v) => setState(() => _termsAgreed = v),
                     onPrivacyChanged: (v) => setState(() => _privacyAgreed = v),
+                    onDisclaimerChanged: (v) =>
+                        setState(() => _disclaimerAgreed = v),
                     onOpenTerms: () => _openUrl(AppInfo.termsUrl),
                     onOpenPrivacy: () => _openUrl(AppInfo.privacyUrl),
+                    onOpenDisclaimer: () => _openUrl(AppInfo.disclaimerUrl),
                   ),
                   _SplashPage(),
                   _PrivacyPromisePage(),
@@ -234,89 +241,122 @@ class _AgeVerificationPage extends StatelessWidget {
 class _ConsentPage extends StatelessWidget {
   final bool termsAgreed;
   final bool privacyAgreed;
+  final bool disclaimerAgreed;
   final ValueChanged<bool> onTermsChanged;
   final ValueChanged<bool> onPrivacyChanged;
+  final ValueChanged<bool> onDisclaimerChanged;
   final VoidCallback onOpenTerms;
   final VoidCallback onOpenPrivacy;
+  final VoidCallback onOpenDisclaimer;
 
   const _ConsentPage({
     required this.termsAgreed,
     required this.privacyAgreed,
+    required this.disclaimerAgreed,
     required this.onTermsChanged,
     required this.onPrivacyChanged,
+    required this.onDisclaimerChanged,
     required this.onOpenTerms,
     required this.onOpenPrivacy,
+    required this.onOpenDisclaimer,
   });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.all(32),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.fact_check_outlined,
-            size: 64,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'Terms & Privacy',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'Before you continue, please review and agree to the following:',
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 24),
-          CheckboxListTile(
-            value: termsAgreed,
-            onChanged: (v) => onTermsChanged(v ?? false),
-            title: Wrap(
-              children: [
-                const Text('I have read and agree to the '),
-                GestureDetector(
-                  onTap: onOpenTerms,
-                  child: Text(
-                    'Terms of Service',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.primary,
-                      decoration: TextDecoration.underline,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.fact_check_outlined,
+              size: 64,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'Terms & Privacy',
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Before you continue, please review and agree to the following:',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            CheckboxListTile(
+              value: termsAgreed,
+              onChanged: (v) => onTermsChanged(v ?? false),
+              title: Wrap(
+                children: [
+                  const Text('I have read and agree to the '),
+                  GestureDetector(
+                    onTap: onOpenTerms,
+                    child: Text(
+                      'Terms of Service',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary,
+                        decoration: TextDecoration.underline,
+                      ),
                     ),
                   ),
-                ),
-                const Text('.'),
-              ],
+                  const Text('.'),
+                ],
+              ),
+              controlAffinity: ListTileControlAffinity.leading,
             ),
-            controlAffinity: ListTileControlAffinity.leading,
-          ),
-          CheckboxListTile(
-            value: privacyAgreed,
-            onChanged: (v) => onPrivacyChanged(v ?? false),
-            title: Wrap(
-              children: [
-                const Text('I have read and agree to the '),
-                GestureDetector(
-                  onTap: onOpenPrivacy,
-                  child: Text(
-                    'Privacy Policy',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.primary,
-                      decoration: TextDecoration.underline,
+            CheckboxListTile(
+              value: privacyAgreed,
+              onChanged: (v) => onPrivacyChanged(v ?? false),
+              title: Wrap(
+                children: [
+                  const Text('I have read and agree to the '),
+                  GestureDetector(
+                    onTap: onOpenPrivacy,
+                    child: Text(
+                      'Privacy Policy',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary,
+                        decoration: TextDecoration.underline,
+                      ),
                     ),
                   ),
-                ),
-                const Text('.'),
-              ],
+                  const Text('.'),
+                ],
+              ),
+              controlAffinity: ListTileControlAffinity.leading,
             ),
-            controlAffinity: ListTileControlAffinity.leading,
-          ),
-        ],
+            CheckboxListTile(
+              value: disclaimerAgreed,
+              onChanged: (v) => onDisclaimerChanged(v ?? false),
+              title: Wrap(
+                children: [
+                  const Text(
+                    'I understand that Diagnosis Outpost provides informational health awareness only. '
+                    'It is not medical advice, diagnosis, treatment, or a substitute for professional '
+                    'medical care. ',
+                  ),
+                  GestureDetector(
+                    onTap: onOpenDisclaimer,
+                    child: Text(
+                      'Learn more',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
+                  const Text('.'),
+                ],
+              ),
+              controlAffinity: ListTileControlAffinity.leading,
+            ),
+          ],
+        ),
       ),
     );
   }
