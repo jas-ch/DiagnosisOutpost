@@ -21,7 +21,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool _disclaimerAgreed = false;
   bool _analyticsOptIn = true;
 
-  static const _pages = 6;
+  static const _pages = 5;
 
   bool get _isRequiredScreen => _currentPage == 0 || _currentPage == 1;
 
@@ -111,9 +111,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 onPageChanged: (index) => setState(() => _currentPage = index),
                 physics: const NeverScrollableScrollPhysics(),
                 children: [
-                  _AgeVerificationPage(
-                    value: _ageVerified,
-                    onChanged: (v) => setState(() => _ageVerified = v),
+                  _WelcomePage(
+                    ageVerified: _ageVerified,
+                    onAgeChanged: (v) => setState(() => _ageVerified = v),
                   ),
                   _ConsentPage(
                     termsAgreed: _termsAgreed,
@@ -127,7 +127,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     onOpenPrivacy: () => _openUrl(AppInfo.privacyUrl),
                     onOpenDisclaimer: () => _openUrl(AppInfo.disclaimerUrl),
                   ),
-                  _SplashPage(),
                   _PrivacyPromisePage(),
                   _DisclaimerPage(),
                   _OptInPage(
@@ -167,72 +166,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _AgeVerificationPage extends StatelessWidget {
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  const _AgeVerificationPage({required this.value, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(32),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.cake_outlined,
-            size: 64,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'Age Verification',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'You must be at least 13 years old to use Diagnosis Outpost.',
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 24),
-          const Text(
-            'Are you 13 or older?',
-            style: TextStyle(fontWeight: FontWeight.w500),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              ChoiceChip(
-                label: const Text('No'),
-                selected: value == false,
-                onSelected: (_) => onChanged(false),
-              ),
-              const SizedBox(width: 16),
-              ChoiceChip(
-                label: const Text('Yes'),
-                selected: value == true,
-                onSelected: (_) => onChanged(true),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          if (value == false)
-            const Text(
-              'Sorry, you must be at least 13 years old to continue.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.red),
-            ),
-        ],
       ),
     );
   }
@@ -362,41 +295,84 @@ class _ConsentPage extends StatelessWidget {
   }
 }
 
-class _SplashPage extends StatelessWidget {
+class _WelcomePage extends StatelessWidget {
+  final bool ageVerified;
+  final ValueChanged<bool> onAgeChanged;
+
+  const _WelcomePage({
+    required this.ageVerified,
+    required this.onAgeChanged,
+  });
+
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.all(32),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.health_and_safety,
-            size: 80,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'Diagnosis Outpost',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Image.asset(
+              'assets/images/diagnosis-outpost-logo.png',
+              height: 100,
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'Diagnosis Outpost',
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Community Outbreak Sentinel',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: Colors.grey.shade600,
+                  ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 32),
+            const Text(
+              'Real-time outbreak intelligence, on-device risk checks, and civic health awareness — all in one place.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 32),
+            const Text(
+              'You must be at least 13 years old to use Diagnosis Outpost.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Are you 13 or older?',
+              style: TextStyle(fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ChoiceChip(
+                  label: const Text('No'),
+                  selected: ageVerified == false,
+                  onSelected: (_) => onAgeChanged(false),
                 ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Community Outbreak Sentinel',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: Colors.grey.shade600,
+                const SizedBox(width: 16),
+                ChoiceChip(
+                  label: const Text('Yes'),
+                  selected: ageVerified == true,
+                  onSelected: (_) => onAgeChanged(true),
                 ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 32),
-          const Text(
-            'Real-time outbreak intelligence, on-device risk checks, and civic health awareness — all in one place.',
-            textAlign: TextAlign.center,
-          ),
-        ],
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (ageVerified == false)
+              const Text(
+                'Sorry, you must be at least 13 years old to continue.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.red),
+              ),
+          ],
+        ),
       ),
     );
   }

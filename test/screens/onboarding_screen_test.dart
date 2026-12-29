@@ -14,14 +14,14 @@ void main() {
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: OnboardingScreen()));
 
-    expect(find.text('Age Verification'), findsOneWidget);
+    expect(find.text('Diagnosis Outpost'), findsOneWidget);
     expect(find.text('Are you 13 or older?'), findsOneWidget);
     expect(find.text('Skip'), findsNothing);
 
     // Next is disabled until Yes is selected.
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
-    expect(find.text('Age Verification'), findsOneWidget);
+    expect(find.text('Diagnosis Outpost'), findsOneWidget);
 
     await tester.tap(find.text('Yes'));
     await tester.pumpAndSettle();
@@ -55,7 +55,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
-    expect(find.text('Diagnosis Outpost'), findsOneWidget);
+    expect(find.text('Privacy First'), findsOneWidget);
   });
 
   testWidgets('OnboardingScreen navigates through all pages',
@@ -73,11 +73,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(Checkbox).at(2));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
-
-    // Splash
-    expect(find.text('Diagnosis Outpost'), findsOneWidget);
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
 
@@ -118,7 +113,7 @@ void main() {
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
 
-    // Skip should be visible on the splash screen.
+    // Skip should be visible on the Privacy Promise screen.
     expect(find.text('Skip'), findsOneWidget);
 
     await tester.tap(find.text('Skip'));

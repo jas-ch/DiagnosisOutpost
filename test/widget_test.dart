@@ -12,8 +12,8 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: OnboardingScreen()));
     await tester.pumpAndSettle();
 
-    // Age verification is shown first.
-    expect(find.text('Age Verification'), findsOneWidget);
+    // Welcome screen with age verification is shown first.
+    expect(find.text('Diagnosis Outpost'), findsOneWidget);
     expect(find.text('Get Started'), findsNothing);
 
     await tester.tap(find.text('Yes'));
@@ -32,8 +32,8 @@ void main() {
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
 
-    // Advance through splash, privacy promise, and disclaimer.
-    for (var i = 0; i < 3; i++) {
+    // Advance through privacy promise and disclaimer.
+    for (var i = 0; i < 2; i++) {
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
     }
