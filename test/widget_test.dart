@@ -1,20 +1,36 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:diagnosis_odyssey/main.dart';
+import 'package:diagnosis_odyssey/screens/home_screen.dart';
+import 'package:diagnosis_odyssey/screens/onboarding_screen.dart';
 
 void main() {
   testWidgets('App shows onboarding then home screen', (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({});
 
-    await tester.pumpWidget(const DiagnosisOdysseyApp());
+    await tester.pumpWidget(const MaterialApp(home: OnboardingScreen()));
     await tester.pumpAndSettle();
 
-    // Onboarding splash is shown first.
-    expect(find.text('Diagnosis Outpost'), findsOneWidget);
+    // Age verification is shown first.
+    expect(find.text('Age Verification'), findsOneWidget);
     expect(find.text('Get Started'), findsNothing);
 
-    // Advance through splash, privacy, disclaimer, and opt-in.
+    await tester.tap(find.text('Yes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    // Consent screen.
+    expect(find.text('Terms & Privacy'), findsOneWidget);
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Checkbox).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    // Advance through splash, privacy promise, and disclaimer.
     for (var i = 0; i < 3; i++) {
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
@@ -25,5 +41,6 @@ void main() {
 
     // Home screen should now be visible.
     expect(find.text('Outbreak Intel'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 }

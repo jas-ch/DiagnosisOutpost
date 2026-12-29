@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional
 logger = logging.getLogger(__name__)
 
 from apscheduler.schedulers.background import BackgroundScheduler
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
@@ -1160,3 +1160,34 @@ def online_count(db: Session = Depends(get_db)):
         .count()
     )
     return {"count": count, "window_minutes": ONLINE_WINDOW_MINUTES}
+
+
+@app.post("/consent", response_model=schemas.ConsentResponse, status_code=201)
+def record_consent(
+    request: Request,
+    payload: schemas.ConsentCreate,
+    db: Session = Depends(get_db),
+):
+    """Record anonymous clickwrap consent from a client.
+
+    Stores IP address, user agent, the document versions agreed to, and the
+    client-reported consent timestamp. No personal identifiers are collected.
+    """
+    forwarded = request.headers.get("x-forwarded-for")
+    ip_address = forwarded.split(",")[0].strip() if forwarded else request.client.host if request.client else None
+
+    consent = models.ConsentLog(
+        ip_address=ip_address,
+        user_agent=request.headers.get("user-agent"),
+        terms_agreed=payload.terms_agreed,
+        privacy_agreed=payload.privacy_agreed,
+        terms_version=payload.terms_version,
+        privacy_version=payload.privacy_version,
+        consent_timestamp=payload.consent_timestamp,
+        age_verified=payload.age_verified,
+        platform=request.headers.get("x-client-platform"),
+    )
+    db.add(consent)
+    db.commit()
+    db.refresh(consent)
+    return consent

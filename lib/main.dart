@@ -23,7 +23,7 @@ class _DiagnosisOdysseyAppState extends State<DiagnosisOdysseyApp> {
   @override
   void initState() {
     super.initState();
-    _onboardingCheck = OnboardingService.isComplete();
+    _onboardingCheck = OnboardingService.needsConsent();
   }
 
   @override

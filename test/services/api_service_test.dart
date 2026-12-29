@@ -96,5 +96,50 @@ void main() {
       expect(snapshots.first.conditionName, 'Influenza A');
       expect(await ApiService.hasCache(), isTrue);
     });
+
+    test('submitConsent posts the expected payload and returns true on 201',
+        () async {
+      final client = MockClient((request) async {
+        expect(request.url.path, '/consent');
+        expect(request.headers['content-type'], 'application/json');
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        expect(body['age_verified'], isTrue);
+        expect(body['terms_agreed'], isTrue);
+        expect(body['privacy_agreed'], isTrue);
+        expect(body['terms_version'], isNotEmpty);
+        expect(body['privacy_version'], isNotEmpty);
+        expect(body['consent_timestamp'], isNotEmpty);
+        return http.Response('{"id": 1}', 201);
+      });
+
+      final result = await ApiService.submitConsent(
+        ageVerified: true,
+        termsAgreed: true,
+        privacyAgreed: true,
+        termsVersion: '2026-12-29T06:00:00Z',
+        privacyVersion: '2026-12-29T06:00:00Z',
+        consentTimestamp: DateTime.utc(2026, 12, 29, 6).toIso8601String(),
+        client: client,
+      );
+
+      expect(result, isTrue);
+    });
+
+    test('submitConsent throws on non-201 response', () async {
+      final client = MockClient((request) async => http.Response('error', 500));
+
+      expect(
+        () => ApiService.submitConsent(
+          ageVerified: true,
+          termsAgreed: true,
+          privacyAgreed: true,
+          termsVersion: '2026-12-29T06:00:00Z',
+          privacyVersion: '2026-12-29T06:00:00Z',
+          consentTimestamp: DateTime.utc(2026, 12, 29, 6).toIso8601String(),
+          client: client,
+        ),
+        throwsA(isA<Exception>()),
+      );
+    });
   });
 }

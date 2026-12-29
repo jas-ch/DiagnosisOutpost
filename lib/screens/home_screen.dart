@@ -991,26 +991,24 @@ class _HomeScreenState extends State<HomeScreen> {
           const Divider(),
           ListTile(
             leading: const Icon(Icons.privacy_tip_outlined),
-            title: const Text('Privacy First'),
-            onTap: () {
+            title: const Text('Privacy Policy'),
+            onTap: () async {
               Navigator.pop(context);
-              showDialog(
-                context: context,
-                builder: (_) => AlertDialog(
-                  title: const Text('Privacy First'),
-                  content: const Text(
-                    'Diagnosis Outpost is for educational and civic awareness only. '
-                    'We do not collect personal data. On Android and iOS, audio and photos stay on your device. '
-                    'On the web, you may opt in to send a photo or cough audio to our backend for analysis; it is processed in memory and not stored.',
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('OK'),
-                    ),
-                  ],
-                ),
-              );
+              final uri = Uri.parse('https://www.diagnosisoutpost.com/privacy.html');
+              if (await canLaunchUrl(uri)) {
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              }
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.description_outlined),
+            title: const Text('Terms of Service'),
+            onTap: () async {
+              Navigator.pop(context);
+              final uri = Uri.parse('https://www.diagnosisoutpost.com/terms.html');
+              if (await canLaunchUrl(uri)) {
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              }
             },
           ),
           ListTile(

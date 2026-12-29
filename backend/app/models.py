@@ -112,3 +112,26 @@ class AggregateCache(Base):
     __table_args__ = (
         UniqueConstraint("condition_name", "scope", name="uq_aggregate_cache_condition_scope"),
     )
+
+
+class ConsentLog(Base):
+    """Anonymous clickwrap consent record.
+
+    Captures the IP address, user agent, document versions, and timestamp at
+    the moment the user agrees to the Terms of Service and Privacy Policy. No
+    personal identifiers or account data is stored.
+    """
+
+    __tablename__ = "consent_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    ip_address = Column(String, nullable=True)
+    user_agent = Column(String, nullable=True)
+    terms_agreed = Column(Boolean, nullable=False)
+    privacy_agreed = Column(Boolean, nullable=False)
+    terms_version = Column(String, nullable=False)
+    privacy_version = Column(String, nullable=False)
+    consent_timestamp = Column(DateTime, nullable=False)
+    age_verified = Column(Boolean, nullable=False, default=True)
+    platform = Column(String, nullable=True)
+    created_at = Column(DateTime, default=func.now())

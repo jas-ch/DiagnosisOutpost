@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../constants/app_info.dart';
 import '../services/onboarding_service.dart';
 import 'home_screen.dart';
 
@@ -13,11 +15,30 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final _controller = PageController();
   int _currentPage = 0;
+  bool _ageVerified = false;
+  bool _termsAgreed = false;
+  bool _privacyAgreed = false;
   bool _analyticsOptIn = true;
 
-  static const _pages = 4;
+  static const _pages = 6;
+
+  bool get _isRequiredScreen => _currentPage == 0 || _currentPage == 1;
+
+  bool get _canAdvance {
+    return switch (_currentPage) {
+      0 => _ageVerified,
+      1 => _termsAgreed && _privacyAgreed,
+      _ => true,
+    };
+  }
 
   void _next() {
+    if (!_canAdvance) return;
+
+    if (_currentPage == 1) {
+      _recordConsent();
+    }
+
     if (_currentPage < _pages - 1) {
       _controller.nextPage(
         duration: const Duration(milliseconds: 300),
@@ -26,6 +47,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     } else {
       _finish();
     }
+  }
+
+  Future<void> _recordConsent() async {
+    final record = ConsentRecord(
+      ageVerified: _ageVerified,
+      termsAgreed: _termsAgreed,
+      privacyAgreed: _privacyAgreed,
+      termsVersion: AppInfo.termsVersion,
+      privacyVersion: AppInfo.privacyVersion,
+      consentTimestamp: DateTime.now().toUtc().toIso8601String(),
+    );
+    await OnboardingService.setConsent(record);
   }
 
   Future<void> _finish() async {
@@ -39,6 +72,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _skip() {
     _finish();
+  }
+
+  Future<void> _openUrl(String url) async {
+    final uri = Uri.parse(url);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
   }
 
   @override
@@ -55,10 +95,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           children: [
             Align(
               alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: _skip,
-                child: const Text('Skip'),
-              ),
+              child: _isRequiredScreen
+                  ? const SizedBox.shrink()
+                  : TextButton(
+                      onPressed: _skip,
+                      child: const Text('Skip'),
+                    ),
             ),
             Expanded(
               child: PageView(
@@ -66,8 +108,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 onPageChanged: (index) => setState(() => _currentPage = index),
                 physics: const NeverScrollableScrollPhysics(),
                 children: [
+                  _AgeVerificationPage(
+                    value: _ageVerified,
+                    onChanged: (v) => setState(() => _ageVerified = v),
+                  ),
+                  _ConsentPage(
+                    termsAgreed: _termsAgreed,
+                    privacyAgreed: _privacyAgreed,
+                    onTermsChanged: (v) => setState(() => _termsAgreed = v),
+                    onPrivacyChanged: (v) => setState(() => _privacyAgreed = v),
+                    onOpenTerms: () => _openUrl(AppInfo.termsUrl),
+                    onOpenPrivacy: () => _openUrl(AppInfo.privacyUrl),
+                  ),
                   _SplashPage(),
-                  _PrivacyPage(),
+                  _PrivacyPromisePage(),
                   _DisclaimerPage(),
                   _OptInPage(
                     value: _analyticsOptIn,
@@ -98,7 +152,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   ),
                   const Spacer(),
                   ElevatedButton(
-                    onPressed: _next,
+                    onPressed: _canAdvance ? _next : null,
                     child: Text(_currentPage == _pages - 1 ? 'Get Started' : 'Next'),
                   ),
                 ],
@@ -106,6 +160,163 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _AgeVerificationPage extends StatelessWidget {
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _AgeVerificationPage({required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.cake_outlined,
+            size: 64,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          const SizedBox(height: 24),
+          Text(
+            'Age Verification',
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'You must be at least 13 years old to use Diagnosis Outpost.',
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 24),
+          const Text(
+            'Are you 13 or older?',
+            style: TextStyle(fontWeight: FontWeight.w500),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ChoiceChip(
+                label: const Text('No'),
+                selected: value == false,
+                onSelected: (_) => onChanged(false),
+              ),
+              const SizedBox(width: 16),
+              ChoiceChip(
+                label: const Text('Yes'),
+                selected: value == true,
+                onSelected: (_) => onChanged(true),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          if (value == false)
+            const Text(
+              'Sorry, you must be at least 13 years old to continue.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.red),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ConsentPage extends StatelessWidget {
+  final bool termsAgreed;
+  final bool privacyAgreed;
+  final ValueChanged<bool> onTermsChanged;
+  final ValueChanged<bool> onPrivacyChanged;
+  final VoidCallback onOpenTerms;
+  final VoidCallback onOpenPrivacy;
+
+  const _ConsentPage({
+    required this.termsAgreed,
+    required this.privacyAgreed,
+    required this.onTermsChanged,
+    required this.onPrivacyChanged,
+    required this.onOpenTerms,
+    required this.onOpenPrivacy,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.fact_check_outlined,
+            size: 64,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          const SizedBox(height: 24),
+          Text(
+            'Terms & Privacy',
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Before you continue, please review and agree to the following:',
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 24),
+          CheckboxListTile(
+            value: termsAgreed,
+            onChanged: (v) => onTermsChanged(v ?? false),
+            title: Wrap(
+              children: [
+                const Text('I have read and agree to the '),
+                GestureDetector(
+                  onTap: onOpenTerms,
+                  child: Text(
+                    'Terms of Service',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+                const Text('.'),
+              ],
+            ),
+            controlAffinity: ListTileControlAffinity.leading,
+          ),
+          CheckboxListTile(
+            value: privacyAgreed,
+            onChanged: (v) => onPrivacyChanged(v ?? false),
+            title: Wrap(
+              children: [
+                const Text('I have read and agree to the '),
+                GestureDetector(
+                  onTap: onOpenPrivacy,
+                  child: Text(
+                    'Privacy Policy',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+                const Text('.'),
+              ],
+            ),
+            controlAffinity: ListTileControlAffinity.leading,
+          ),
+        ],
       ),
     );
   }
@@ -151,7 +362,7 @@ class _SplashPage extends StatelessWidget {
   }
 }
 
-class _PrivacyPage extends StatelessWidget {
+class _PrivacyPromisePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -173,8 +384,7 @@ class _PrivacyPage extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           const Text(
-            'Diagnosis Outpost is designed for civic awareness. We do not collect personal health data. '
-            'On Android and iOS, photos are processed on your device. Cough audio may be sent to our backend for processing only with your explicit consent; the file is analyzed in memory and not stored. On the web, you may opt in to send a photo or cough audio to our backend for processing; the file is analyzed in memory and not stored.',
+            'Diagnosis Outpost is designed for health awareness. Your health signals are processed on your device whenever possible. Otherwise, you may opt in to send media information — such as recorded audio or photos taken — to our backend for analysis, which will only be processed in memory and not stored.',
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),

@@ -98,3 +98,21 @@ class HeartbeatRequest(BaseModel):
 class OnlineCountResponse(BaseModel):
     count: int
     window_minutes: int
+
+
+class ConsentCreate(BaseModel):
+    age_verified: bool
+    terms_agreed: bool
+    privacy_agreed: bool
+    terms_version: str
+    privacy_version: str
+    consent_timestamp: datetime
+
+
+class ConsentResponse(ConsentCreate):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    ip_address: Optional[str] = None
+    user_agent: Optional[str] = None
+    platform: Optional[str] = None
+    created_at: datetime

@@ -119,6 +119,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Self-Diagnosis'), findsOneWidget);
     expect(find.text('Diagnosis History'), findsOneWidget);
-    expect(find.text('Privacy First'), findsOneWidget);
+    expect(find.text('Privacy Policy'), findsOneWidget);
+    expect(find.text('Terms of Service'), findsOneWidget);
   });
 }

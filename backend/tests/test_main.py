@@ -1387,3 +1387,55 @@ def test_admin_ingest_refreshes_aggregate_cache(client, monkeypatch):
     condition = aggregate["diseases"]["Test Condition"]
     assert condition["us"]["weekly_new"] == 10
     assert condition["us"]["ytd"] == 10
+
+
+
+def test_record_consent(client):
+    payload = {
+        "age_verified": True,
+        "terms_agreed": True,
+        "privacy_agreed": True,
+        "terms_version": "2026-12-29T06:00:00Z",
+        "privacy_version": "2026-12-29T06:00:00Z",
+        "consent_timestamp": "2026-12-29T06:00:00Z",
+    }
+    response = client.post("/consent", json=payload)
+    assert response.status_code == 201
+    data = response.json()
+    assert data["age_verified"] is True
+    assert data["terms_agreed"] is True
+    assert data["privacy_agreed"] is True
+    assert data["terms_version"] == payload["terms_version"]
+    assert data["privacy_version"] == payload["privacy_version"]
+    assert "id" in data
+
+
+def test_record_consent_invalid_payload(client):
+    payload = {
+        "age_verified": True,
+        "terms_version": "2026-12-29T06:00:00Z",
+        "privacy_version": "2026-12-29T06:00:00Z",
+        "consent_timestamp": "2026-12-29T06:00:00Z",
+    }
+    response = client.post("/consent", json=payload)
+    assert response.status_code == 422
+
+
+def test_record_consent_stores_ip_and_platform(client):
+    payload = {
+        "age_verified": True,
+        "terms_agreed": True,
+        "privacy_agreed": True,
+        "terms_version": "2026-12-29T06:00:00Z",
+        "privacy_version": "2026-12-29T06:00:00Z",
+        "consent_timestamp": "2026-12-29T06:00:00Z",
+    }
+    response = client.post(
+        "/consent",
+        json=payload,
+        headers={"X-Forwarded-For": "203.0.113.42", "X-Client-Platform": "android"},
+    )
+    assert response.status_code == 201
+    data = response.json()
+    assert data["ip_address"] == "203.0.113.42"
+    assert data["platform"] == "android"

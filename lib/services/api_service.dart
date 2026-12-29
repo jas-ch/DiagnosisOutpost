@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show kReleaseMode;
+import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -359,5 +359,43 @@ class ApiService {
     } catch (_) {
       return 0;
     }
+  }
+
+  /// Submit anonymous clickwrap consent to the backend.
+  /// Returns true on HTTP 201. Failures throw so the caller can decide whether
+  /// to retry; the onboarding flow treats this as best-effort.
+  static Future<bool> submitConsent({
+    required bool ageVerified,
+    required bool termsAgreed,
+    required bool privacyAgreed,
+    required String termsVersion,
+    required String privacyVersion,
+    required String consentTimestamp,
+    http.Client? client,
+  }) async {
+    final platform = kIsWeb ? 'web' : Platform.operatingSystem;
+    final httpClient = client ?? http.Client();
+    final response = await httpClient
+        .post(
+          Uri.parse('$baseUrl/consent'),
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Client-Platform': platform,
+          },
+          body: jsonEncode({
+            'age_verified': ageVerified,
+            'terms_agreed': termsAgreed,
+            'privacy_agreed': privacyAgreed,
+            'terms_version': termsVersion,
+            'privacy_version': privacyVersion,
+            'consent_timestamp': consentTimestamp,
+          }),
+        )
+        .timeout(const Duration(seconds: 10));
+
+    if (response.statusCode != 201) {
+      throw Exception('Consent submission failed: HTTP ${response.statusCode}');
+    }
+    return true;
   }
 }
