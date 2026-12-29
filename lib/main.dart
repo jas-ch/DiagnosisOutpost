@@ -66,8 +66,8 @@ class _DiagnosisOdysseyAppState extends State<DiagnosisOdysseyApp> {
               body: Center(child: CircularProgressIndicator()),
             );
           }
-          final complete = snapshot.data ?? false;
-          return complete ? const HomeScreen() : const OnboardingScreen();
+          final needsOnboarding = snapshot.data ?? true;
+          return needsOnboarding ? const OnboardingScreen() : const HomeScreen();
         },
       ),
       routes: {

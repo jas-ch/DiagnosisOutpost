@@ -1120,6 +1120,18 @@ def _hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
+def _cleanup_expired_heartbeats(db: Session) -> int:
+    """Delete heartbeat rows older than the active window."""
+    cutoff = datetime.utcnow() - timedelta(minutes=ONLINE_WINDOW_MINUTES)
+    deleted = (
+        db.query(models.OnlineHeartbeat)
+        .filter(models.OnlineHeartbeat.last_seen_at < cutoff)
+        .delete(synchronize_session=False)
+    )
+    db.commit()
+    return deleted
+
+
 @app.post("/heartbeat")
 def heartbeat(
     request: schemas.HeartbeatRequest,
@@ -1152,7 +1164,12 @@ def heartbeat(
 
 @app.get("/online", response_model=schemas.OnlineCountResponse)
 def online_count(db: Session = Depends(get_db)):
-    """Return the approximate number of active users in the last N minutes."""
+    """Return the approximate number of active users in the last N minutes.
+
+    Expired heartbeat rows are cleaned up before counting so the table does not
+    grow indefinitely and the count stays accurate.
+    """
+    _cleanup_expired_heartbeats(db)
     cutoff = datetime.utcnow() - timedelta(minutes=ONLINE_WINDOW_MINUTES)
     count = (
         db.query(models.OnlineHeartbeat)
