@@ -12,12 +12,17 @@ class OnlineUsersService {
   static Timer? _heartbeatTimer;
 
   /// Generate or load a random session token stored only on the device.
+  /// Verifies the write succeeded so a storage failure does not silently
+  /// create a new token on every call.
   static Future<String> _getOrCreateToken() async {
     final prefs = await SharedPreferences.getInstance();
     var token = prefs.getString(_tokenKey);
-    if (token == null || token.isEmpty) {
-      token = _generateToken();
-      await prefs.setString(_tokenKey, token);
+    if (token != null && token.isNotEmpty) return token;
+
+    token = _generateToken();
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final saved = await prefs.setString(_tokenKey, token);
+      if (saved && prefs.getString(_tokenKey) == token) return token;
     }
     return token;
   }

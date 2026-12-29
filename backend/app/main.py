@@ -1113,7 +1113,7 @@ def aggregate_signals(
     }
 
 
-ONLINE_WINDOW_MINUTES = 5
+ONLINE_WINDOW_MINUTES = 2
 
 
 def _hash_token(token: str) -> str:
@@ -1143,6 +1143,7 @@ def heartbeat(
     personal data is kept. The token should be a random UUID generated on the
     device and rotated periodically.
     """
+    _cleanup_expired_heartbeats(db)
     token_hash = _hash_token(request.token)
     existing = (
         db.query(models.OnlineHeartbeat)
