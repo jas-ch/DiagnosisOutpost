@@ -1,4 +1,4 @@
-package com.jasinteractive.diagnosisodyssey
+package com.diagnosisoutpost.app
 
 import io.flutter.embedding.android.FlutterActivity
 

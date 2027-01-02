@@ -704,7 +704,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         // ignore: prefer_const_constructors
                         TileLayer(
                           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                          userAgentPackageName: 'com.jasinteractive.diagnosisodyssey',
+                          userAgentPackageName: 'com.diagnosisoutpost.app',
                         ),
                         MarkerLayer(
                           key: ValueKey(
