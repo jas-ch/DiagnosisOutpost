@@ -301,8 +301,8 @@ def test_outbreaks_aggregate_global_covid(client):
     from app import models
 
     db = SessionLocal()
-    latest = datetime.utcnow() - timedelta(days=1)
-    prior = datetime.utcnow() - timedelta(days=8)
+    latest = datetime(datetime.utcnow().year, 6, 30)
+    prior = latest - timedelta(days=8)
     try:
         db.add_all(
             [
@@ -508,7 +508,7 @@ def test_outbreaks_aggregate_admissions_used_when_no_cases(client):
     from app.database import SessionLocal
     from app import models
 
-    latest = datetime.utcnow() - timedelta(days=1)
+    latest = datetime(datetime.utcnow().year, 6, 30)
     db = SessionLocal()
     try:
         db.add_all(
@@ -548,7 +548,7 @@ def test_outbreaks_aggregate_prefers_admissions_over_wastewater(client):
     from app.database import SessionLocal
     from app import models
 
-    latest = datetime.utcnow() - timedelta(days=1)
+    latest = datetime(datetime.utcnow().year, 6, 30)
     db = SessionLocal()
     try:
         db.add_all(
@@ -597,8 +597,8 @@ def test_outbreaks_aggregate_us_admissions_ytd(client):
     from app.database import SessionLocal
     from app import models
 
-    latest = datetime.utcnow() - timedelta(days=1)
-    prior = datetime.utcnow() - timedelta(days=8)
+    latest = datetime(datetime.utcnow().year, 6, 30)
+    prior = latest - timedelta(days=8)
     db = SessionLocal()
     try:
         db.add_all(
@@ -786,8 +786,8 @@ def test_outbreaks_aggregate_global_who_flunet_influenza(client):
     from app.database import SessionLocal
     from app import models
 
-    latest = datetime.utcnow() - timedelta(days=1)
-    prior = datetime.utcnow() - timedelta(days=8)
+    latest = datetime(datetime.utcnow().year, 6, 30)
+    prior = latest - timedelta(days=8)
     db = SessionLocal()
     try:
         db.add_all(
@@ -864,7 +864,7 @@ def test_outbreaks_aggregate_global_who_flunet_rsv(client):
     from app.database import SessionLocal
     from app import models
 
-    latest = datetime.utcnow() - timedelta(days=1)
+    latest = datetime(datetime.utcnow().year, 6, 30)
     db = SessionLocal()
     try:
         db.add_all(
@@ -1022,8 +1022,8 @@ def test_outbreaks_aggregate_global_who_measles(client):
     from app.database import SessionLocal
     from app import models
 
-    latest = datetime.utcnow() - timedelta(days=1)
-    prior_month = datetime.utcnow() - timedelta(days=35)
+    latest = datetime(datetime.utcnow().year, 6, 30)
+    prior_month = latest - timedelta(days=35)
     db = SessionLocal()
     try:
         db.add_all(
@@ -1135,8 +1135,8 @@ def test_outbreaks_aggregate_global_who_mpox(client):
     from app import models
 
     db = SessionLocal()
-    latest = datetime.utcnow() - timedelta(days=1)
-    prior = datetime.utcnow() - timedelta(days=8)
+    latest = datetime(datetime.utcnow().year, 6, 30)
+    prior = latest - timedelta(days=8)
     try:
         db.add_all(
             [
